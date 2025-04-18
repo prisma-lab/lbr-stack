@@ -1,5 +1,5 @@
 # lbr-stack
-ROS2 packages for the KUKA LBR, including communication to the real robot via the Fast Robot Interface. These packages are taken from ([FRI](https://github.com/lbr-stack/fri)),  ([lbr_fri_ros2_stack](https://github.com/lbr-stack/lbr_fri_ros2_stack), and adapted in ready-to-use packages compliant with our version of FRI. This repo can be placed as it is into src folder of your ROS2 workspace.
+ROS2 packages for the KUKA LBR, including communication to the real robot via the Fast Robot Interface. These packages are taken from [FRI](https://github.com/lbr-stack/fri),  [lbr_fri_ros2_stack](https://github.com/lbr-stack/lbr_fri_ros2_stack), and adapted in ready-to-use packages compliant with our version of FRI. This repo can be placed as it is into src folder of your ROS2 workspace.
 
 
 <body>
