@@ -89,20 +89,12 @@ Click on Applications -> select PositionAndGSMReferncing -> click play (on teach
 Click on Applications -> select FRI_position_cart_impedance -> click play (on teach pendant left side, green button)
 
 ### 3. Client side: compile and run application
-1. In terminal 1, launch the robot driver
+1. In terminal 1, launch the robot driver and pose control. This is for position control and for enabling cartesian space commands. You can modify the launch file if needed.
 ```sh
-ros2 launch lbr_bringup hardware.launch.py \
-    ctrl:=lbr_joint_position_command_controller \
-    model:=iiwa7 # [iiwa7, iiwa14, med7, med14]
+ros2 launch lbr_bringup hardware_pose_control.launch.py
 ```
 
-2. In terminal 2, run the node to command the pose (internally it performs inverse kinematics)
-```sh
-ros2 run lbr_demos_advanced_cpp pose_control --ros-args \
-    -r __ns:=/lbr
-```
-
-3. In terminal 3, run the test for publishing trajectory (this will be substituted by pushing controller)
+2. In terminal 2, run the test for publishing trajectory (this will be substituted by your custom controller)
 ```sh
 ros2 run lbr_demos_advanced_cpp pose_planning --ros-args \
     -r __ns:=/lbr
