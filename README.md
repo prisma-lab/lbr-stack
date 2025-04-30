@@ -65,7 +65,7 @@ Full documentation available on [Read the Docs](https://lbr-stack.readthedocs.io
         rviz_cfg:=config/mock.rviz
     ```
     
-## Real hardware demo
+## Real hardware
 ### 1. Connect to the robot
 1. Turn on the robot power switch (turn it off and again turn it on until the robot works)
 
@@ -85,27 +85,35 @@ teach pendant -> turn right the key -> select AUT -> turn left the key.
 2. On the robot side, for Calibration:
 Click on Applications -> select PositionAndGSMReferncing -> click play (on teach pendant left side, green button)
 
-3. On the robot side, from teach pendant, select the application for command the robot in position through FRI in joint impedance mode.
+3. On the robot side, from teach pendant, select your application for command the robot through FRI. For example,
 Click on Applications -> select FRI_position_cart_impedance -> click play (on teach pendant left side, green button)
 
 ### 3. Client side: compile and run application
-1. In terminal 1, launch the robot driver
+1. In terminal 1, launch the robot drivers. If you need to command the pose in Cartesian space, launch
+```sh
+ros2 launch lbr_bringup hardware_pose_control.launch.py
+```
+The pose can be commanded on the topic `/lbr/command/pose`, while the actual pose and twist of the end-effector can be read on the topics `/lbr/state/pose`, `/lbr/state/twist`.
+Instead, if you need to command the joint position, launch
+```sh
+ros2 launch lbr_bringup hardware_pose_streaming.launch.py
+```
+The joints can be commanded on the topic `/lbr/command/joint_position`, while the actual pose and twist of the end-effector can be read on the topics `/lbr/state/pose`, `/lbr/state/twist`.
+Both of these launch options are set for lbr iiwa 7 in position control mode. If you need to change the robot or the control mode, you can run the hardware bringup node with different arguments
 ```sh
 ros2 launch lbr_bringup hardware.launch.py \
     ctrl:=lbr_joint_position_command_controller \
     model:=iiwa7 # [iiwa7, iiwa14, med7, med14]
 ```
 
-2. In terminal 2, run the node to command the pose (internally it performs inverse kinematics)
-```sh
-ros2 run lbr_demos_advanced_cpp pose_control --ros-args \
-    -r __ns:=/lbr
-```
-
-3. In terminal 3, run the test for publishing trajectory (this will be substituted by pushing controller)
+2. In terminal 2, you can run the test for publishing the cartesian pose for lbr iiwa 7 in position control mode
 ```sh
 ros2 run lbr_demos_advanced_cpp pose_planning --ros-args \
     -r __ns:=/lbr
+```
+or joint trajectory
+```sh
+ros2 run lbr_demos_cpp joint_sine_overlay --ros-args -r __ns:=/lbr
 ```
 
 Check how to run other [demos](https://lbr-stack.readthedocs.io/en/latest/lbr_fri_ros2_stack/lbr_demos/doc/lbr_demos.html). For further details on hadrware, checkout the [Hardware Setup](https://lbr-stack.readthedocs.io/en/latest/lbr_fri_ros2_stack/lbr_fri_ros2_stack/doc/hardware_setup.html).

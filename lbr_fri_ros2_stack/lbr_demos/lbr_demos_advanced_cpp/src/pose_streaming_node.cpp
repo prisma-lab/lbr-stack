@@ -1,0 +1,157 @@
+#include <string>
+
+#include "geometry_msgs/msg/pose.hpp"
+#include "geometry_msgs/msg/twist.hpp"
+#include "kdl/chainfksolverpos_recursive.hpp"
+#include "kdl/chainfksolvervel_recursive.hpp"
+#include "kdl_parser/kdl_parser.hpp"
+#include "rclcpp/rclcpp.hpp"
+
+#include "friClientIf.h"
+#include "friLBRState.h"
+#include "lbr_fri_idl/msg/lbr_state.hpp"
+
+#include "lbr_base_pose_streaming_node.hpp"
+
+namespace lbr_demos {
+class PoseStreamingNode : public LBRBasePoseStreamingNode {
+protected:
+  rclcpp::Publisher<geometry_msgs::msg::Pose>::SharedPtr pose_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
+
+  lbr_fri_idl::msg::LBRState current_lbr_state_; // robot state, including joint positions
+  geometry_msgs::msg::Pose current_pose_;        // current pose of robot
+  geometry_msgs::msg::Twist current_twist_;        // current twist of robot ee
+
+
+  double joint_position[KUKA::FRI::LBRState::NUMBER_OF_JOINTS];
+  double joint_position_old[KUKA::FRI::LBRState::NUMBER_OF_JOINTS];
+  double joint_velocity[KUKA::FRI::LBRState::NUMBER_OF_JOINTS];
+  double first_joint = false;
+
+
+  KDL::Chain chain_; // robot kinematics chain exetracted from robot URDF file
+
+public:
+  PoseStreamingNode(const rclcpp::NodeOptions &options)
+      : LBRBasePoseStreamingNode("pose_streaming", options) {
+    KDL::Tree robot_tree;
+    if (!kdl_parser::treeFromString(this->robot_description_, robot_tree)) {
+      RCLCPP_ERROR(this->get_logger(), "Failed to construct kdl tree.");
+      return;
+    }
+
+    this->declare_parameter<std::string>("base_link", "lbr_link_0");
+    this->declare_parameter<std::string>("end_effector_link", "lbr_link_ee");
+
+    std::string root_link = this->get_parameter("base_link").as_string();
+    std::string tip_link = this->get_parameter("end_effector_link").as_string();
+
+    if (!robot_tree.getChain(root_link, tip_link, chain_)) {
+      RCLCPP_ERROR(this->get_logger(), "Failed to get chain from tree.");
+    } else {
+      RCLCPP_INFO(this->get_logger(), "Get chain from tree successfully.");
+    }
+
+    pose_pub_ = this->create_publisher<geometry_msgs::msg::Pose>("state/pose", 1);
+    twist_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("state/twist", 1);
+  }
+
+protected:
+  void on_lbr_state_(const lbr_fri_idl::msg::LBRState::SharedPtr lbr_state) override {
+    current_lbr_state_ = *lbr_state;
+
+    for (int i = 0; i < KUKA::FRI::LBRState::NUMBER_OF_JOINTS; ++i) {
+      joint_position[i] = current_lbr_state_.measured_joint_position[i];
+    }
+
+    //Initialize old joint position as the initial one
+    if(!first_joint){
+      for (int i = 0; i < KUKA::FRI::LBRState::NUMBER_OF_JOINTS; ++i) {
+        joint_position_old[i] = current_lbr_state_.measured_joint_position[i];
+      }
+      first_joint = true;
+    }
+    
+    //Compute joint velocity
+    for (int i = 0; i < KUKA::FRI::LBRState::NUMBER_OF_JOINTS; ++i) {
+      joint_velocity[i] = (joint_position[i] - joint_position_old[i]) / current_lbr_state_.sample_time;
+      joint_position_old[i] = joint_position[i];
+    }
+    current_pose_ = compute_fk_(joint_position);
+    current_twist_ = compute_dk_(joint_position, joint_velocity);
+    pose_pub_->publish(current_pose_);
+    twist_pub_->publish(current_twist_);
+  }
+
+  geometry_msgs::msg::Pose compute_fk_(double *position_array_ptr) {
+    KDL::ChainFkSolverPos_recursive fk_solver = KDL::ChainFkSolverPos_recursive(chain_);
+    KDL::JntArray joint_positions = KDL::JntArray(KUKA::FRI::LBRState::NUMBER_OF_JOINTS);
+
+    for (unsigned int i = 0; i < KUKA::FRI::LBRState::NUMBER_OF_JOINTS; ++i) {
+      joint_positions(i) = position_array_ptr[i];
+    }
+
+    KDL::Frame pose_tmp;           // pose described in data type KDL::Frame
+    geometry_msgs::msg::Pose pose; // described in geometry_msgs::msg::Pose
+
+    if (fk_solver.JntToCart(joint_positions, pose_tmp) < 0) {
+      RCLCPP_ERROR(this->get_logger(), "FK Solver to calculate JointToCartesian failed.");
+    } else {
+      // Position
+      pose.position.x = pose_tmp.p.x();
+      pose.position.y = pose_tmp.p.y();
+      pose.position.z = pose_tmp.p.z();
+
+      // Orientation
+      double x, y, z, w;
+      pose_tmp.M.GetQuaternion(x, y, z, w); // get quaternion
+      pose.orientation.x = x;
+      pose.orientation.y = y;
+      pose.orientation.z = z;
+      pose.orientation.w = w;
+    }
+
+    return pose;
+  }
+
+  geometry_msgs::msg::Twist compute_dk_(double *position_array_ptr, double *velocity_array_ptr) {
+    // Initialize joint array with positions and velocities
+    KDL::JntArrayVel joint_array_vel(KUKA::FRI::LBRState::NUMBER_OF_JOINTS);
+  
+    for (unsigned int i = 0; i < KUKA::FRI::LBRState::NUMBER_OF_JOINTS; ++i) {
+      joint_array_vel.q(i) = position_array_ptr[i];
+      joint_array_vel.qdot(i) = velocity_array_ptr[i];
+    }
+  
+    // Create FK velocity solver
+    KDL::ChainFkSolverVel_recursive fk_solver_vel(chain_);
+  
+    // Output frame and twist
+    KDL::FrameVel frame_vel;
+  
+    if (fk_solver_vel.JntToCart(joint_array_vel, frame_vel) < 0) {
+      RCLCPP_ERROR(this->get_logger(), "FK Vel Solver failed.");
+      return geometry_msgs::msg::Twist();
+    }
+  
+    // Extract twist (linear and angular velocity)
+    KDL::Twist twist = frame_vel.GetTwist();
+  
+    // Convert to geometry_msgs::msg::Twist
+    geometry_msgs::msg::Twist twist_msg;
+    twist_msg.linear.x = twist.vel.x();
+    twist_msg.linear.y = twist.vel.y();
+    twist_msg.linear.z = twist.vel.z();
+    twist_msg.angular.x = twist.rot.x();
+    twist_msg.angular.y = twist.rot.y();
+    twist_msg.angular.z = twist.rot.z();
+  
+    return twist_msg;
+  }
+
+};
+} // namespace lbr_demos
+
+#include "rclcpp_components/register_node_macro.hpp"
+RCLCPP_COMPONENTS_REGISTER_NODE(lbr_demos::PoseStreamingNode)
