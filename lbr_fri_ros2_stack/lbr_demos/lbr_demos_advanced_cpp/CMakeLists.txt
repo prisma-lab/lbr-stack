@@ -69,9 +69,37 @@ rclcpp_components_register_node(pose_control_component
   EXECUTABLE pose_control
 )
 
+# pose streaming node
+add_library(pose_streaming_component
+  SHARED
+    src/pose_streaming_node.cpp
+)
+
+target_include_directories(pose_streaming_component
+  PRIVATE src
+)
+
+ament_target_dependencies(pose_streaming_component
+  geometry_msgs
+  kdl_parser
+  lbr_fri_idl
+  orocos_kdl_vendor
+  rclcpp
+  rclcpp_components
+)
+
+target_link_libraries(pose_streaming_component
+  FRIClient::FRIClient
+)
+
+rclcpp_components_register_node(pose_streaming_component
+  PLUGIN lbr_demos::PoseStreamingNode
+  EXECUTABLE pose_streaming
+)
+
 # install
 install(
-  TARGETS pose_planning_component pose_control_component
+  TARGETS pose_planning_component pose_control_component pose_streaming_component
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/${PROJECT_NAME}
 )

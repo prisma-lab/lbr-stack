@@ -21,7 +21,7 @@ def generate_launch_description():
         }.items()
     )
 
-    # AprilTag node
+    # Pose control node
     pose_control_node = Node(
         package='lbr_demos_advanced_cpp',
         executable='pose_control',
