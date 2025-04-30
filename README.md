@@ -94,7 +94,7 @@ Click on Applications -> select FRI_position_cart_impedance -> click play (on te
 ros2 launch lbr_bringup hardware_pose_control.launch.py
 ```
 The pose can be commanded on the topic `/lbr/command/pose`, while the actual pose and twist of the end-effector can be read on the topics `/lbr/state/pose`, `/lbr/state/twist`.
-Instead, if you need to command the robot in joint position, launch
+Instead, if you need to command the joint position, launch
 ```sh
 ros2 launch lbr_bringup hardware_pose_streaming.launch.py
 ```
