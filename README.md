@@ -1,5 +1,5 @@
 # lbr-stack
-ROS2 packages for the KUKA LBR, including communication to the real robot via the Fast Robot Interface. These packages are taken from [FRI](https://github.com/lbr-stack/fri),  [lbr_fri_ros2_stack](https://github.com/lbr-stack/lbr_fri_ros2_stack), and adapted in ready-to-use packages compliant with our version of FRI. This repo can be placed as it is into src folder of your ROS2 workspace.
+ROS2 packages for the KUKA LBR, including communication to the real robot via the Fast Robot Interface. These packages are taken from [FRI](https://github.com/lbr-stack/fri),  [lbr_fri_ros2_stack](https://github.com/lbr-stack/lbr_fri_ros2_stack), and adapted in ready-to-use packages compliant with our version of FRI. This repo can be placed as it is into src folder of your ROS2 workspace. You can either run it on your host machine, or in a Docker container.
 
 
 <body>
@@ -34,7 +34,7 @@ Full documentation available on [Read the Docs](https://lbr-stack.readthedocs.io
     ```shell
     source /opt/ros/humble/setup.bash
     export FRI_CLIENT_VERSION=1.11
-    mkdir -p <YOUR_PATH_TO_WORKSPACE>/src && cd src
+    mkdir -p <YOUR_PATH_TO_ROS2_WORKSPACE>/src && cd src
     git clone https://github.com/prisma-lab/lbr-stack.git
     rosdep install --from-paths src -i -r -y
     ```
@@ -64,6 +64,24 @@ Full documentation available on [Read the Docs](https://lbr-stack.readthedocs.io
         rviz_cfg_pkg:=lbr_bringup \
         rviz_cfg:=config/mock.rviz
     ```
+    
+## Docker
+If you want to run this package inside a docker container (recommended), you can do the following steps.
+
+1. After you cloned the repo (`git clone https://github.com/prisma-lab/lbr-stack.git`), navigate inside the docker folder and rearrange the workspace
+    ```shell
+    cd <YOUR_PATH_TO_REPO>/docker
+    chmod +x create_docker_ws.sh
+    ./create_docker_ws.sh
+    ```
+This creates a workspace lbr_docker_ws in which the src folder contains the code. 
+
+2. Navigate to the root folder of the workspace, build the docker image and run the container.
+    ```shell
+    cd ..
+    source container_build.sh
+    ```
+The src folder is mounted to the src folder of a ros2 workspace inside the container. In the container, all the dependencies of the lbr-stack are automatically installed. You can add your other packages in the src folder, and you can customize the Dockerfile to add other dependencies you need.
     
 ## Real hardware
 ### 1. Connect to the robot
