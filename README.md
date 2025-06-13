@@ -81,7 +81,7 @@ This creates a workspace lbr_docker_ws in which the src folder contains the code
     cd ..
     source docker/container_build.sh
     ```
-The src folder is mounted to the src folder of a ros2 workspace inside the container. In the container, all the dependencies of the lbr-stack are automatically installed. You can add your other packages in the src folder, and you can customize the Dockerfile to add other dependencies you need.
+The src folder is mounted to the src folder of a ros2 workspace inside the container. In the container, all the dependencies of the lbr-stack are automatically installed. You can add your other packages in the src folder, and you can customize the Dockerfile to add other dependencies you need. The password for sudo in the container is `sudo`.
     
 ## Real hardware
 ### 1. Connect to the robot
