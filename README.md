@@ -76,10 +76,10 @@ If you want to run this package inside a docker container (recommended), you can
     ```
 This creates a workspace lbr_docker_ws in which the src folder contains the code. 
 
-2. Navigate to the root folder of the workspace, build the docker image and run the container.
+2. Navigate to the root folder of the docker workspace, build the docker image and run the container.
     ```shell
     cd ..
-    source container_build.sh
+    source docker/container_build.sh
     ```
 The src folder is mounted to the src folder of a ros2 workspace inside the container. In the container, all the dependencies of the lbr-stack are automatically installed. You can add your other packages in the src folder, and you can customize the Dockerfile to add other dependencies you need.
     
