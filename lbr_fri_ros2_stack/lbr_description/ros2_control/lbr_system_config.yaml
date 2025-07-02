@@ -10,7 +10,7 @@ hardware:
   # exponential moving average time constant for joint position commands [s]:
   #   set tau > robot sample time for more smoothing on the commands
   #   set tau << robot sample time for no smoothing on the commands
-  joint_position_tau: 0.04 # default val+ue is 0.04
+  joint_position_tau: 0.005 # default val+ue is 0.04
   command_guard_variant: safe_stop # if requested position / velocities beyond limits, CommandGuard will be triggered and shut the connection. Available: [default, safe_stop]
   # exponential moving average time constant for external joint torque measurements [s]:
   #   set tau > robot sample time for more smoothing on the external torque measurements
